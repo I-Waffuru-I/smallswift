@@ -67,6 +67,27 @@ struct IfStm : public Stm_ {
   void check(Scope &s) override;
   void interp(Context &c) override;
 };
+struct WhileStm : public Stm_ {
+  Exp cond;
+  Stm then;
+  bool doFirst;
+
+  WhileStm(Exp c, Stm t, bool doFirst = false): cond(c), then(t), doFirst(doFirst) {};
+  void debug(size_t depth) override;
+  void check(Scope &s) override;
+  void interp(Context &c) override;
+};
+struct BreakStm : public Stm_ {
+  void debug(size_t depth) override;
+  void check(Scope &s) override;
+  void interp(Context &c) override;
+};
+
+struct ContinueStm : public Stm_ {
+  void debug(size_t depth) override;
+  void check(Scope &s) override;
+  void interp(Context &c) override;
+};
 
 struct FunDeclare : public Stm_ {
   str name;
@@ -108,15 +129,6 @@ struct ReturnStm : public Stm_ {
   void interp(Context &c) override;
 };
 
-struct PrintStm : public Stm_ {
-  Exp exp;
-
-  PrintStm(Exp e) : exp(e) {}
-
-  void debug(size_t depth) override;
-  void check(Scope &s) override;
-  void interp(Context &c) override;
-};
 
 struct NativeFn : Callable {
   std::function<Value(std::unordered_map<str, Value> &, Context &)> fn;

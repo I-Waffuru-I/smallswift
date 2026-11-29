@@ -150,17 +150,3 @@ void ReturnStm::interp(Context &c) {
   c.ret->isset = true;
 }
 
-void PrintStm::debug(size_t depth) {
-  std::cout << "print (";
-  exp->debug(depth);
-  std::cout << ")";
-};
-void PrintStm::check(Scope &s) { exp->check(s); };
-void PrintStm::interp(Context &c) {
-  std::visit(overloaded{[](std::monostate) { std::cout << "()"; },
-                        [](int i) { std::cout << i; },
-                        [](bool b) { std::cout << (b ? "true" : "false"); },
-                        [](const auto &) { std::cout << "<function>"; }},
-             exp->interp(c).val);
-  std::cout << std::endl;
-}

@@ -59,7 +59,8 @@ void BlockStm::check(Scope &s) {
   stms->check(inner);
 };
 void BlockStm::interp(Context &c) {
-  std::shared_ptr<Context> newc = std::make_shared<Context>(c.shared_from_this());
+  std::shared_ptr<Context> newc =
+      std::make_shared<Context>(c.shared_from_this());
   stms->interp(*newc);
 }
 
@@ -86,17 +87,19 @@ void IfStm::check(Scope &s) {
         std::format("Expected bool type in condition, not [{}]", c.toString()));
     exit(1);
   }
-  if (s.ret) s.ret->startNewFlow();
+  if (s.ret)
+    s.ret->startNewFlow();
   then->check(s);
 
-  if (els){
+  if (els) {
     bool returned = false;
     if (s.ret) {
       returned = s.ret->hasReturned;
       s.ret->startNewFlow();
     }
     els->check(s);
-    if(!s.ret->hasReturned && returned) s.error("Not all branches return a value");
+    if (!s.ret->hasReturned && returned)
+      s.error("Not all branches return a value");
   }
   s.ret->startNewFlow();
 };
@@ -106,6 +109,40 @@ void IfStm::interp(Context &c) {
     then->interp(c);
   } else if (els) {
     els->interp(c);
+  }
+}
+
+void WhileStm::debug(size_t depth) {
+  std::cout << "while ";
+  cond->debug(depth);
+  then->debug(depth);
+};
+void WhileStm::check(Scope &s) {
+  Type c = cond->check(s);
+  if (c.kind != typecheck::Kind::Bool) {
+    s.error(
+        std::format("Expected bool type in condition, not [{}]", c.toString()));
+    exit(1);
+  }
+  if (s.ret) 
+    s.ret->startNewFlow();
+  
+  then->check(s);
+
+  if (s.ret)
+    s.ret->startNewFlow();
+};
+void WhileStm::interp(Context &c) {
+  if (doFirst){
+      then->interp(c);
+  }
+  while (true) {
+    bool co = cond->interp(c).asBool();
+    if (co) {
+      then->interp(c);
+    } else {
+      break;
+    }
   }
 }
 

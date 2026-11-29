@@ -65,6 +65,7 @@ func { return (FUNC); }
 if { return (IF); }
 else { return (ELSE); }
 while { return (WHILE); }
+repeat { return (REPEAT); }
 var { return (VAR); }
 let { return (LET); }
 return { return (RETURN); }

@@ -45,6 +45,7 @@ struct Scope {
   const Symbol *lookup(str &name);
   Scope *findFnScope();
   void error(str out);
+  void warn(str out);
 };
 
 } // namespace typecheck

@@ -81,11 +81,13 @@ void yyerror(const char *s);
 %token RETURN     294
 %token DO         295
 %token ULABEL     296
+%token REPEAT
 
+%left OR
+%left AND
+%nonassoc EQ NEQ LT GT LE GE    /* "1 < 2 < 3" voorkomen */
 %left PLUS MINUS
 %left MUL DIV
-%left AND OR
-%nonassoc LT GT LE GE EQ NEQ   /* "1 < 2 < 3" voorkomen */
 
 %right UMINUS
 
@@ -102,12 +104,11 @@ void yyerror(const char *s);
 %type <exp> funcall
 %type <stm> returnstm
 
-%type <exp> boollit valexpr valueexpr
-%type <exp> boolexpr 
+%type <exp> boollit valueexpr
 %type <stml> program stmts
 %type <stm> line
 %type <stm> declarestm assignstm
-%type <stm> block ifstm
+%type <stm> block ifstm whilestm
 
 
 
@@ -141,6 +142,7 @@ line:
     | ifstm endline 
     | fundef endline
     | returnstm endline
+    | whilestm endline
     ;
 endline:
     NEWLINE 
@@ -191,6 +193,10 @@ callparam:
     ;
 
 
+whilestm:
+    WHILE valueexpr block { $$ = new WhileStm($2, $3, false); }
+    | REPEAT block WHILE valueexpr  { $$ = new WhileStm($4, $2, true); }
+    ;
 
 ifstm: 
     IF valueexpr block { $$ = new IfStm($2, $3); } 
@@ -216,41 +222,35 @@ returnstm:
     RETURN valueexpr { $$ = new ReturnStm($2); }
     ;
 
-valueexpr:
-     valexpr
-     | boolexpr
-     ;
 
-valexpr:
-      INTEGER { $$ = new NumExp($1); }
+valueexpr:
+      INTEGER                       { $$ = new NumExp($1); }
+    | boollit
     | funcall
-    | IDENTIFIER { $$ = new VariableExp($1); free($1); }
-    | MINUS INTEGER %prec UMINUS { $$ = new NumExp(-$2); }
-    | valexpr PLUS valexpr { $$ = new OpExp($1, Plus, $3); }
-    | valexpr MINUS valexpr { $$ = new OpExp($1, Minus, $3); }
-    | valexpr MUL valexpr { $$ = new OpExp($1, Multiply, $3); }
-    | valexpr DIV valexpr { $$ = new OpExp($1, Divide, $3); }
-    | LPAREN valexpr RPAREN { $$ = new ParenExp($2); }
+    | IDENTIFIER                    { $$ = new VariableExp($1); free($1); }
+    | MINUS INTEGER %prec UMINUS    { $$ = new NumExp(-$2); }
+    | LPAREN valueexpr RPAREN       { $$ = new ParenExp($2); }
+    | valueexpr PLUS valueexpr      { $$ = new OpExp($1, Plus, $3); }
+    | valueexpr MINUS valueexpr     { $$ = new OpExp($1, Minus, $3); }
+    | valueexpr MUL valueexpr       { $$ = new OpExp($1, Multiply, $3); }
+    | valueexpr DIV valueexpr       { $$ = new OpExp($1, Divide, $3); }
+    | valueexpr AND valueexpr       { $$ = new BoolExp($1, And, $3); }
+    | valueexpr OR valueexpr        { $$ = new BoolExp($1, Or, $3); }
+    | valueexpr GT valueexpr        { $$ = new BoolExp($1, Gt, $3); }
+    | valueexpr LT valueexpr        { $$ = new BoolExp($1, Lt, $3); }
+    | valueexpr GE valueexpr        { $$ = new BoolExp($1, Ge, $3); }
+    | valueexpr LE valueexpr        { $$ = new BoolExp($1, Le, $3); }
+    | valueexpr EQ valueexpr        { $$ = new BoolExp($1, Eq, $3); }
+    | valueexpr NEQ valueexpr       { $$ = new BoolExp($1, Neq, $3); }
     ;
 
-
 boollit:
-    TRUE   { $$ = new TFExp(true);  }
+      TRUE    { $$ = new TFExp(true);  }
     | FALSE   { $$ = new TFExp(false); }
     ;
 
-boolexpr:
-    boollit
-    | boolexpr AND boolexpr { $$ = new BoolExp($1, And, $3); }
-    | boolexpr OR boolexpr { $$ = new BoolExp($1, Or, $3); }
-    | valexpr GT valexpr { $$ = new BoolExp($1, Gt, $3); }
-    | valexpr LT valexpr { $$ = new BoolExp($1, Lt, $3); }
-    | valexpr GE valexpr { $$ = new BoolExp($1, Ge, $3); }
-    | valexpr LE valexpr { $$ = new BoolExp($1, Le, $3); }
-    | valexpr EQ valexpr { $$ = new BoolExp($1, Eq, $3); }
-    | valexpr NEQ valexpr { $$ = new BoolExp($1, Neq, $3); }
-    | LPAREN boolexpr RPAREN { $$ = new ParenExp($2); }
-    ;
+
+
 
 
 /*  ---- */
