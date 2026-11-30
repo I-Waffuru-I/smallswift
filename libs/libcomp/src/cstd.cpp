@@ -19,6 +19,7 @@ Value printval(std::unordered_map<str, Value> &params, Context &c) {
     std::visit(overloaded{[](std::monostate) { std::cout << "()"; },
                           [](int i) { std::cout << i; },
                           [](bool b) { std::cout << (b ? "true" : "false"); },
+                          [](str s) { std::cout << s; },
                           [](const auto &) { std::cout << "<function>"; }},
                p.second.val);
   }

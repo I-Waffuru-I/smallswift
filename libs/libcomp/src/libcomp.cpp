@@ -35,6 +35,8 @@ void StmList::check(Scope &s) {
 };
 void StmList::interp(Context &c) {
   for (Stm st : stms) {
+    if (c.state->loopReturned)
+      return;
     st->interp(c);
   }
 };
@@ -87,21 +89,22 @@ void IfStm::check(Scope &s) {
         std::format("Expected bool type in condition, not [{}]", c.toString()));
     exit(1);
   }
+  // s.ret is nullptr outside a function: only track returns when inside one
+  bool before = s.ret ? s.ret->hasReturned : false;
   if (s.ret)
-    s.ret->startNewFlow();
+    s.ret->hasReturned = false;
   then->check(s);
-
+  bool thenReturns = s.ret ? s.ret->hasReturned : false;
+  bool elseReturns = false;
   if (els) {
-    bool returned = false;
-    if (s.ret) {
-      returned = s.ret->hasReturned;
-      s.ret->startNewFlow();
-    }
+    if (s.ret)
+      s.ret->hasReturned = false;
     els->check(s);
-    if (!s.ret->hasReturned && returned)
-      s.error("Not all branches return a value");
+    elseReturns = s.ret ? s.ret->hasReturned : false;
   }
-  s.ret->startNewFlow();
+  // after the if: returned earlier, or BOTH branches return
+  if (s.ret)
+    s.ret->hasReturned = before || (els && thenReturns && elseReturns);
 };
 void IfStm::interp(Context &c) {
   bool co = cond->interp(c).asBool();
@@ -118,33 +121,44 @@ void WhileStm::debug(size_t depth) {
   then->debug(depth);
 };
 void WhileStm::check(Scope &s) {
+  s.si.isLoop = true;
   Type c = cond->check(s);
   if (c.kind != typecheck::Kind::Bool) {
     s.error(
         std::format("Expected bool type in condition, not [{}]", c.toString()));
     exit(1);
   }
-  if (s.ret) 
+  if (s.ret)
     s.ret->startNewFlow();
-  
+
   then->check(s);
 
   if (s.ret)
     s.ret->startNewFlow();
 };
 void WhileStm::interp(Context &c) {
-  if (doFirst){
-      then->interp(c);
+  std::shared_ptr<Context> local = std::make_shared<Context>(c);
+  //local->state = new ScopeState();
+  if (doFirst) {
+    then->interp(*local);
   }
   while (true) {
-    bool co = cond->interp(c).asBool();
-    if (co) {
-      then->interp(c);
+    if (local->state->loopReturned)
+      break;
+    if (cond->interp(*local).asBool()) {
+      then->interp(*local);
     } else {
       break;
     }
   }
 }
+
+void BreakStm::debug(size_t) { std::cout << "break"; };
+void BreakStm::check(Scope &s) {
+  if (!s.si.isLoop)
+    s.error("Break statement outside of loop scope");
+};
+void BreakStm::interp(Context &c) { c.state->loopReturned = true; }
 
 /*
  * variables
@@ -202,18 +216,17 @@ Value VariableExp::interp(Context &c) { return *c.lookup(id); }
  */
 char debugOpExp(OpType op) {
   switch (op) {
-  case Plus: {
+  case Plus:
     return '+';
-  }
-  case Minus: {
+
+  case Minus:
     return '-';
-  }
-  case Multiply: {
+
+  case Multiply:
     return '*';
-  }
-  case Divide: {
+
+  case Divide:
     return '/';
-  }
   }
   exit(1);
 }
@@ -241,48 +254,46 @@ Value OpExp::interp(Context &c) {
   int vl = l->interp(c).asInt();
   int vr = r->interp(c).asInt();
   switch (op) {
-  case Plus: {
+  case Plus:
     return Value::Int(vl + vr);
-  }
-  case Minus: {
+
+  case Minus:
     return Value::Int(vl - vr);
-  }
-  case Multiply: {
+
+  case Multiply:
     return Value::Int(vl * vr);
-  }
-  case Divide: {
+
+  case Divide:
     return Value::Int(vl / vr);
-  }
   }
   return Value::Void();
 }
 
 const char *debugBoolExpType(BoolExpType t) {
   switch (t) {
-  case Eq: {
+  case Eq:
     return "==";
-  }
-  case Neq: {
+
+  case Neq:
     return "!=";
-  }
-  case Le: {
+
+  case Le:
     return "<=";
-  }
-  case Lt: {
+
+  case Lt:
     return "<";
-  }
-  case Ge: {
+
+  case Ge:
     return ">=";
-  }
-  case Gt: {
+
+  case Gt:
     return ">";
-  }
-  case And: {
+
+  case And:
     return "&&";
-  }
-  case Or: {
+
+  case Or:
     return "||";
-  }
   }
   exit(1);
 }
@@ -310,30 +321,29 @@ Value BoolExp::interp(Context &c) {
   Value vl = l->interp(c);
   Value vr = r->interp(c);
   switch (t) {
-  case Eq: {
+  case Eq:
     return Value::Bool(vl.asInt() < vr.asInt());
-  }
-  case Neq: {
+
+  case Neq:
     return Value::Bool(vl.asInt() != vr.asInt());
-  }
-  case Le: {
+
+  case Le:
     return Value::Bool(vl.asInt() <= vr.asInt());
-  }
-  case Lt: {
+
+  case Lt:
     return Value::Bool(vl.asInt() < vr.asInt());
-  }
-  case Ge: {
+
+  case Ge:
     return Value::Bool(vl.asInt() >= vr.asInt());
-  }
-  case Gt: {
+
+  case Gt:
     return Value::Bool(vl.asInt() > vr.asInt());
-  }
-  case And: {
+
+  case And:
     return Value::Bool(vl.asBool() && vr.asBool());
-  }
-  case Or: {
+
+  case Or:
     return Value::Bool(vl.asBool() || vr.asBool());
-  }
   }
   return Value::Void();
 }
@@ -365,5 +375,9 @@ void TFExp::debug(size_t _) {
 };
 Type TFExp::check(Scope &_) { return Type::Bool(); };
 Value TFExp::interp(Context &_) { return Value::Bool(val); }
+
+void StringExp::debug(size_t _) { std::cout << "\"" << value << "\""; };
+Type StringExp::check(Scope &_) { return Type::String(); };
+Value StringExp::interp(Context &_) { return Value::String(value); }
 
 } // namespace libcomp

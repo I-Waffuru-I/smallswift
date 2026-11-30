@@ -81,7 +81,10 @@ void yyerror(const char *s);
 %token RETURN     294
 %token DO         295
 %token ULABEL     296
-%token REPEAT
+%token REPEAT     297
+%token BREAK      298
+%token STRTYPE    299
+%token STRLIT     300
 
 %left OR
 %left AND
@@ -92,7 +95,7 @@ void yyerror(const char *s);
 %right UMINUS
 
 %type <ival> INTEGER
-%type <sval> IDENTIFIER
+%type <sval> IDENTIFIER STRLIT
 %type <typ> littype
 
 %type <ntype>  param
@@ -108,7 +111,7 @@ void yyerror(const char *s);
 %type <stml> program stmts
 %type <stm> line
 %type <stm> declarestm assignstm
-%type <stm> block ifstm whilestm
+%type <stm> block ifstm whilestm breakstm
 
 
 
@@ -143,6 +146,7 @@ line:
     | fundef endline
     | returnstm endline
     | whilestm endline
+    | breakstm endline
     ;
 endline:
     NEWLINE 
@@ -210,10 +214,6 @@ declarestm:
     | VAR IDENTIFIER ASSIGN valueexpr { $$ = new DeclareStm($2, $4, true); free($2); }
     | VAR IDENTIFIER COLON littype ASSIGN valueexpr { $$ = new DeclareStm($2, $6, true, $4); free($2); delete $4; }
     ;
-littype:
-    INTTYPE {$$ = new Type(Type::Int()); }
-    | BOOLTYPE {$$ = new Type(Type::Bool()); }
-    ;
 
 assignstm:
     IDENTIFIER ASSIGN valueexpr { $$ = new AssignStm($1, $3); free($1); }
@@ -221,10 +221,14 @@ assignstm:
 returnstm:
     RETURN valueexpr { $$ = new ReturnStm($2); }
     ;
+breakstm:
+    BREAK { $$ = new BreakStm(); }
+    ;
 
 
 valueexpr:
       INTEGER                       { $$ = new NumExp($1); }
+    | STRLIT                        { $$ = new StringExp($1); free($1); }
     | boollit
     | funcall
     | IDENTIFIER                    { $$ = new VariableExp($1); free($1); }
@@ -250,6 +254,11 @@ boollit:
     ;
 
 
+littype:
+    INTTYPE {$$ = new Type(Type::Int()); }
+    | BOOLTYPE {$$ = new Type(Type::Bool()); }
+    | STRTYPE { $$ = new Type(Type::String()); }
+    ;
 
 
 

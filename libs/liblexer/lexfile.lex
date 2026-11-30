@@ -53,10 +53,16 @@ identifier {letter}({letdig})*
 , { return (COMMA); }
 -\> { return (ARROW); }
 
+\"[^\"\n]*\" {
+    yylval.sval = strndup(yytext + 1, yyleng - 2);
+    return (STRLIT);
+}
+
 _ { return (ULABEL); }
 
 Int { return (INTTYPE); }
 Bool { return (BOOLTYPE); }
+String { return (STRTYPE); }
 
 true { return (TRUE); }
 false { return (FALSE); }
@@ -69,6 +75,7 @@ repeat { return (REPEAT); }
 var { return (VAR); }
 let { return (LET); }
 return { return (RETURN); }
+break { return (BREAK); }
 do { return (DO); }
 
 (\r\n|\r|\n) { line_nr++; col_nr = 1; return (NEWLINE); }

@@ -8,7 +8,7 @@ namespace util {
 
 typedef std::string str;
 
-enum class Kind { Int, Bool, Void, Func, Error, Any };
+enum class Kind { Int, Bool, String, Void, Func, Error, Any };
 
 struct NameType {
   str label;
@@ -29,6 +29,7 @@ struct Type {
   static Type Int() { return Type(Kind::Int); }
   static Type Any() { return Type(Kind::Any); }
   static Type Bool() { return Type(Kind::Bool); }
+  static Type String() { return Type(Kind::String); }
   static Type Void() { return Type(Kind::Void); }
   static Type Error() { return Type(Kind::Error); }
   static Type Func(std::vector<NameType> params, Type ret);

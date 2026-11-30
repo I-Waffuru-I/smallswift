@@ -15,11 +15,13 @@ struct Callable;
 class Context;
 
 struct Value {
-  std::variant<std::monostate, int, bool, std::shared_ptr<Callable>> val;
+  std::variant<std::monostate, int, bool, str, std::shared_ptr<Callable>> val;
 
   static Value Void() { return {std::monostate{}}; }
   static Value Int(int i) { return {i}; }
   static Value Bool(bool b) { return {b}; }
+  static Value String(str s) { return {s}; }
+
   static Value Fn(std::shared_ptr<Callable> fn) { return {std::move(fn)}; }
 
   // als dit ooit bad_variant_access throwed, is er een typecheck fout
@@ -47,6 +49,10 @@ struct ReturnState {
   ReturnState() : isset(false), val(Value::Void()) {};
 };
 
+struct ScopeState {
+  bool loopReturned;
+};
+
 // scope, but for interp
 class Context : public std::enable_shared_from_this<Context> {
 
@@ -56,6 +62,7 @@ private:
 
 public:
   std::shared_ptr<ReturnState> ret;
+  std::shared_ptr<ScopeState> state;
 
 private:
   Context *findContext(str id);
@@ -63,7 +70,7 @@ private:
 
 public:
   Context(std::shared_ptr<Context> parent = nullptr)
-      : parent_(parent), ret(parent ? parent->ret : nullptr) {}
+      : parent_(parent), ret(parent ? parent->ret : nullptr), state(parent ? parent->state : nullptr) {}
 
   void declare(str id, Value val);
   void assign(str id, Value val);

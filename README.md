@@ -40,6 +40,8 @@ Deze features zijn optioneel. Je kan er ook uit selecteren; je hoeft ze niet all
 - [x] block comments (dit wordt uitgelegd in de lex-manual)
 - [ ] optional types, samen met het "if let" statement
 - [ ] strings
+    - [ ] simple
+    - [ ] multiline
 - [ ] tuples
 - [ ] arrays, samen met for loops (for-in-statement)
 - [ ] sets

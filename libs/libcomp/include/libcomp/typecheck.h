@@ -13,6 +13,10 @@ struct Symbol {
   bool isMutable;
 };
 
+struct ScopeInfo {
+  bool isLoop;
+  ScopeInfo() : isLoop(false) {};
+};
 struct ReturnInfo {
   Type typeExp;
   bool hasReturned;
@@ -29,13 +33,15 @@ struct Scope {
   std::unordered_map<str, Symbol> symbols_;
   Scope *parent_;
   DebugInfo dbg;
+  ScopeInfo si;
   // nullptr if not in a function
-  ReturnInfo* ret;
+  ReturnInfo *ret;
 
-  Scope(Scope *parent = nullptr, ReturnInfo* r = nullptr) : parent_(parent), ret(r) {
+  Scope(Scope *parent = nullptr, ReturnInfo *r = nullptr, ScopeInfo sc = ScopeInfo())
+      : parent_(parent), si(sc), ret(r) {
     if (parent) {
       dbg = parent->dbg;
-      if(parent->ret)
+      if (parent->ret)
         ret = parent->ret;
     }
   }

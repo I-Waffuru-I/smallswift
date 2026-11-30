@@ -7,6 +7,7 @@ str kindToString(Kind kind){
     switch (kind) {
 			case Kind::Int:   return "Int";
 			case Kind::Bool:  return "Bool";
+			case Kind::String:  return "String";
 			case Kind::Void:  return "Void";
 			case Kind::Any:  return "Any";
 			case Kind::Error: return "<error>";

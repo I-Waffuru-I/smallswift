@@ -227,5 +227,15 @@ struct TFExp : public Exp_ {
   Type check(Scope &s) override;
   Value interp(Context &c) override;
 };
+struct StringExp : public Exp_ {
+  str value;
+
+  StringExp(str val) : value(val){}
+  void debug(size_t depth) override;
+  Type check(Scope &s) override;
+  Value interp(Context &c) override;
+};
+
+
 
 } // namespace libcomp
