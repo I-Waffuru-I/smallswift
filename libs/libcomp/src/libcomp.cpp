@@ -35,9 +35,10 @@ void StmList::check(Scope &s) {
 };
 void StmList::interp(Context &c) {
   for (Stm st : stms) {
-    if (c.state->loopReturned)
-      return;
     st->interp(c);
+    // break or returned so skip
+    if (c.state->loopReturned || (c.ret && c.ret->isset))
+      return;
   }
 };
 
@@ -89,7 +90,7 @@ void IfStm::check(Scope &s) {
         std::format("Expected bool type in condition, not [{}]", c.toString()));
     exit(1);
   }
-  // s.ret is nullptr outside a function: only track returns when inside one
+  // s.ret is nullptr buiten func, ignore da anders
   bool before = s.ret ? s.ret->hasReturned : false;
   if (s.ret)
     s.ret->hasReturned = false;
@@ -102,7 +103,7 @@ void IfStm::check(Scope &s) {
     els->check(s);
     elseReturns = s.ret ? s.ret->hasReturned : false;
   }
-  // after the if: returned earlier, or BOTH branches return
+  // return if earlier of beide branches
   if (s.ret)
     s.ret->hasReturned = before || (els && thenReturns && elseReturns);
 };
@@ -121,35 +122,39 @@ void WhileStm::debug(size_t depth) {
   then->debug(depth);
 };
 void WhileStm::check(Scope &s) {
-  s.si.isLoop = true;
   Type c = cond->check(s);
   if (c.kind != typecheck::Kind::Bool) {
     s.error(
         std::format("Expected bool type in condition, not [{}]", c.toString()));
     exit(1);
   }
-  if (s.ret)
-    s.ret->startNewFlow();
+
+  // bijhouden of het al ne loop was of nie
+  bool wasLoop = s.si.isLoop;
+  s.si.isLoop = true;
+  bool before = s.ret ? s.ret->hasReturned : false;
 
   then->check(s);
+  s.si.isLoop = wasLoop;
+  bool bodyReturns = s.ret ? s.ret->hasReturned : false;
 
   if (s.ret)
-    s.ret->startNewFlow();
+    s.ret->hasReturned = before || (doFirst && bodyReturns);
 };
 void WhileStm::interp(Context &c) {
-  std::shared_ptr<Context> local = std::make_shared<Context>(c);
-  //local->state = new ScopeState();
-  if (doFirst) {
+  // child met eigen loop state
+  std::shared_ptr<Context> local =
+      std::make_shared<Context>(c.shared_from_this());
+  local->state = std::make_shared<ScopeState>();
+
+  bool first = doFirst;
+  while (first || cond->interp(*local).asBool()) {
+    first = false;
     then->interp(*local);
-  }
-  while (true) {
     if (local->state->loopReturned)
       break;
-    if (cond->interp(*local).asBool()) {
-      then->interp(*local);
-    } else {
+    if (local->ret && local->ret->isset)
       break;
-    }
   }
 }
 
@@ -308,10 +313,16 @@ Type BoolExp::check(Scope &s) {
   Type lt = l->check(s);
   Type rt = r->check(s);
 
+  bool logical = (t == And || t == Or);
+  bool equality = (t == Eq || t == Neq);
+
   if (lt != rt) {
-    std::cerr << "Mismatched types" << std::endl;
-    exit(1);
-  } else if (lt.kind == typecheck::Kind::Bool && t != And && t != Or) {
+    s.error(std::format("Mismatched types [{}] and [{}] for operation [{}]",
+                        lt.toString(), rt.toString(), debugBoolExpType(t)));
+  } else if (logical && lt.kind != typecheck::Kind::Bool) {
+    s.error(std::format("Operation [{}] needs Bool operands, not [{}]",
+                        debugBoolExpType(t), lt.toString()));
+  } else if (!logical && !equality && lt.kind != typecheck::Kind::Int) {
     s.error(std::format("Can't apply operation [{}] to types [{}] and [{}]",
                         debugBoolExpType(t), lt.toString(), rt.toString()));
   }
@@ -322,10 +333,10 @@ Value BoolExp::interp(Context &c) {
   Value vr = r->interp(c);
   switch (t) {
   case Eq:
-    return Value::Bool(vl.asInt() < vr.asInt());
+    return Value::Bool(vl.val == vr.val);
 
   case Neq:
-    return Value::Bool(vl.asInt() != vr.asInt());
+    return Value::Bool(vl.val != vr.val);
 
   case Le:
     return Value::Bool(vl.asInt() <= vr.asInt());

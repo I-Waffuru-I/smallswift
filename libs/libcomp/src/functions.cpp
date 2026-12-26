@@ -49,18 +49,18 @@ Type typeFromKind(NameType nt) {
 
 Value Closure::call(std::unordered_map<str, Value> &args, Context &) {
   std::shared_ptr<Context> local = std::make_shared<Context>(env);
-  if (decl->rtype != Type::Void())
-    local->ret = std::make_shared<ReturnState>();
+  local->ret = std::make_shared<ReturnState>();
+  local->state = std::make_shared<ScopeState>();
   // local->info(std::format("called fn '{}'", decl->name));
-  for (size_t i = 0; i < args.size(); i++)
+  for (size_t i = 0; i < decl->params.size(); i++)
     local->declare(decl->params[i].name, args.at(argKey(decl->params[i].label, i)));
 
   decl->block->interp(*local);
 
-  if (local->ret && !local->ret->isset)
+  if (decl->rtype != Type::Void() && !local->ret->isset)
     local->error(std::format("Function '{}' ended without returning a value",
                              decl->name));
-  return local->ret ? local->ret->val : Value::Void();
+  return local->ret->val;
 }
 
 /*
@@ -76,13 +76,15 @@ void FunDeclare::debug(size_t depth) {
   block->debug(depth);
 }
 void FunDeclare::check(Scope &s) {
-  s.declare(name, {Type::Func(params, rtype), false});
+  if (!s.declare(name, {Type::Func(params, rtype), false}))
+    s.error(std::format("Invalid redeclaration of function '{}'", name));
   ReturnInfo ret(rtype, false);
   Scope local(&s, &ret);
 
   for (NameType p : params) {
-    Symbol s{typeFromKind(p), false};
-    local.declare(p.name, s);
+    Symbol sym{typeFromKind(p), false};
+    if (!local.declare(p.name, sym))
+      local.error(std::format("Invalid redeclaration of parameter '{}'", p.name));
   }
   block->check(local);
   if (local.ret->typeExp != Type::Void() && !local.ret->hasReturned) {
@@ -105,8 +107,10 @@ void FunCall::debug(size_t depth) {
 };
 Type FunCall::check(Scope &s) {
   const Symbol *fn = s.lookup(name);
+  if (!fn)
+    s.error(std::format("Cannot find function '{}' in scope", name));
   if (fn->type.kind != Kind::Func)
-    s.error(std::format("Function '{}' shadowed by non-func variable", name));
+    s.error(std::format("'{}' is not a function", name));
   if (params.size() != fn->type.params.size())
     s.error(
         std::format("Function '{}' param count doesn't match signature", name));
@@ -114,6 +118,10 @@ Type FunCall::check(Scope &s) {
   for (size_t i = 0; i < params.size(); i++) {
     Type t = params[i].val->check(s);
     NameType p = fn->type.params[i];
+    if (params[i].name != p.label)
+      s.error(std::format(
+          "Incorrect argument label in call to '{}': have '{}', expected '{}'",
+          name, params[i].name, p.label));
     if (t.kind != p.kind && p.kind != Kind::Any)
       s.error(std::format(
           "Param '{}' of function '{}' types don't match: '{}' and '{}'",
@@ -124,8 +132,8 @@ Type FunCall::check(Scope &s) {
 Value FunCall::interp(Context &c) {
   Callable &call = c.lookup(name)->asFn();
   std::unordered_map<str, Value> vals;
-  for (const FnCallParam &p : params)
-    vals[p.name] = p.val->interp(c);
+  for (size_t i = 0; i < params.size(); i++)
+    vals[argKey(params[i].name, i)] = params[i].val->interp(c);
 
   Value ret = call.call(vals, c);
   // printval(ret);

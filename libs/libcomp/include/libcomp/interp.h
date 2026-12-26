@@ -50,7 +50,8 @@ struct ReturnState {
 };
 
 struct ScopeState {
-  bool loopReturned;
+  // set by `break`, read by the enclosing loop
+  bool loopReturned = false;
 };
 
 // scope, but for interp
@@ -70,7 +71,7 @@ private:
 
 public:
   Context(std::shared_ptr<Context> parent = nullptr)
-      : parent_(parent), ret(parent ? parent->ret : nullptr), state(parent ? parent->state : nullptr) {}
+      : parent_(parent), ret(parent ? parent->ret : nullptr), state(parent ? parent->state : std::make_shared<ScopeState>()) {}
 
   void declare(str id, Value val);
   void assign(str id, Value val);
