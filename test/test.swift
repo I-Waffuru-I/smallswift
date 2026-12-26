@@ -1,5 +1,9 @@
 
 let x = "input string here"
+var y = "something"
+
+
+y = "something is going on"
 
 func count(pr:String) {
     print(pr)
@@ -16,12 +20,15 @@ func count(pr:String) {
     } while (counter < 128)
 }
 
-
 count(pr:x)
 
-
-let y = "hey "
-
-count(pr:y)
+// comment
+/*   more comment 
 
 
+/*
+ inside another!
+*/
+print(x)
+
+*/
