@@ -31,8 +31,8 @@ int main(int argc, char **argv) {
     exit(parse_res);
   }
 
-  result->debug(0);
-  std::cout << std::endl << std::endl;
+  // result->debug(0);
+  // std::cout << std::endl << std::endl;
 
   typecheck::DebugInfo dbinfo;
   typecheck::Scope program;

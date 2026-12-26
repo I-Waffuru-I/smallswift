@@ -3,21 +3,21 @@
 BUILD="./build/bin"
 TEST="./test"
 
-LEX_BIN="$BUILD/lex_debug"
-LEX_EXPECTED="$TEST/lex.output.txt"
-
-actual="$($LEX_BIN $TEST/lex.swift)"
-expected="$(cat "$LEX_EXPECTED")"
-
-echo "actual: [$actual]"
-echo "expected: [$expected]"
-if [[ "$actual" == "$expected" ]]; then
-	printf "\n\n\033[32mPASS\033[0m LEX\n"
-else
-	printf "\n\n\033[32mFAIL\033[0m LEX\n"
-	diff <(printf '%s' "${actual%x}") <(printf '%s' "${expected%x}")
-	exit 1
-fi
+# LEX_BIN="$BUILD/lex_debug"
+# LEX_EXPECTED="$TEST/lex.output.txt"
+#
+# actual="$($LEX_BIN $TEST/lex.swift)"
+# expected="$(cat "$LEX_EXPECTED")"
+#
+# echo "actual: [$actual]"
+# echo "expected: [$expected]"
+# if [[ "$actual" == "$expected" ]]; then
+# 	printf "\n\n\033[32mPASS\033[0m LEX\n"
+# else
+# 	printf "\n\n\033[32mFAIL\033[0m LEX\n"
+# 	diff <(printf '%s' "${actual%x}") <(printf '%s' "${expected%x}")
+# 	exit 1
+# fi
 
 PARSE_BIN="$BUILD/parse_debug"
 

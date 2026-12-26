@@ -17,9 +17,8 @@
       // alloc more 
       size_t newcap = (slen + n + 1) *2;
       void* t = realloc(sbuf, newcap);
-      if(!sbuf) { perror("realloc error"); }
+      if(!t) { perror("realloc error"); }
       sbuf = static_cast<char*>(t);
-      
     }
 
     memcpy(sbuf + slen, s, n);
@@ -47,7 +46,7 @@
 
 %}
 
-%x SSTR MLCOMM
+%x SSTR MLSTR MLCOMM
 NL (\r\n|\r|\n)
 
 digit [0-9]
@@ -78,6 +77,11 @@ identifier {letter}({letdig})*
     }
   }
 
+<MLCOMM><<EOF>> {
+    BEGIN(INITIAL);
+    fprintf(stderr, "EOF reached in unterminated block comment");
+    return lexerror();
+  }
 
 \+ { return (PLUS); }
 - { return (MINUS); }
@@ -121,11 +125,26 @@ identifier {letter}({letdig})*
 <SSTR>[^"\\\r\n]+ { sappend(yytext, yyleng); }
 <SSTR><<EOF>>  { 
     BEGIN(INITIAL);
-    return fprintf(stderr, "EOF reached in unterminated string");
-    lexerror();
+    fprintf(stderr, "EOF reached in unterminated string");
+    return lexerror();
   }
 
 
+\/\*   {
+    BEGIN(MLSTR);
+    sreset();
+  }
+
+<MLSTR>{NL}  { line_nr++; col_nr = 1; sappend("\n", 1); }
+<MLSTR>[^"\r\n]+ { sappend(yytext, yyleng); }
+<MLSTR>\*\/ {
+    BEGIN(INITIAL);
+  }
+<MLSTR><<EOF>> {
+    BEGIN(INITIAL);
+    fprintf(stderr, "EOF reached in unterminated string");
+    return lexerror();
+  }
 
 
 _ { return (ULABEL); }
