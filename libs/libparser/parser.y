@@ -85,6 +85,7 @@ void yyerror(const char *s);
 %token BREAK      298
 %token STRTYPE    299
 %token STRLIT     300
+%token LEXERR     301
 
 %left OR
 %left AND

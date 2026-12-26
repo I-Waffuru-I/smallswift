@@ -7,13 +7,48 @@
   int line_nr = 1;
   int col_nr = 1; 
 
+  int commDepth = 0;
+
+  static char *sbuf;
+  static size_t slen, scap;
+
+  static void sappend(char *s, size_t n){
+    if (slen + n + 1 > scap) {
+      // alloc more 
+      size_t newcap = (slen + n + 1) *2;
+      void* t = realloc(sbuf, newcap);
+      if(!sbuf) { perror("realloc error"); }
+      sbuf = static_cast<char*>(t);
+      
+    }
+
+    memcpy(sbuf + slen, s, n);
+    slen += n;
+    sbuf[slen] = '\0';
+  }
+
+  static void sreset(){ 
+    slen = 0;
+    sappend("", 0);
+  }
+
+  static int lexerror() {
+    fprintf(stderr,"(line %d column %d)\n", line_nr, (col_nr-1));
+    return (LEXERR);
+  }
+
+
 #define YY_USER_ACTION \
   yylloc.first_line = yylloc.last_line = line_nr; \
   yylloc.first_column = col_nr; \
   col_nr += yyleng; \
   yylloc.last_column = col_nr;
 
+
 %}
+
+%x SSTR MLCOMM
+NL (\r\n|\r|\n)
 
 digit [0-9]
 letter [a-zA-Z]
@@ -24,8 +59,24 @@ identifier {letter}({letdig})*
   /* --- */
 %%
 
-\/\/.*(\n\r|\n|\r\n|\r) { line_nr++; col_nr = 1; return (NEWLINE); }
-\/\*(.*(\n\r|\n|\r\n|\r))*\*\/ { line_nr++; col_nr = 1; return (NEWLINE); }
+
+\/\/.*(\n\r|\n|\r\n|\r) { line_nr++; col_nr = 1; }
+  /* \/\*(.*(\n\r|\n|\r\n|\r))*\*\/ { line_nr++; col_nr = 1; } */
+
+\/\*  {
+  BEGIN(MLCOMM);
+  commDepth = 1;
+}
+<MLCOMM>\/\*  {
+    commDepth++;
+  }
+
+<MLCOMM>\*\/  {  
+    commDepth--;
+    if (commDepth == 0) {
+      BEGIN(INITIAL);
+    }
+  }
 
 
 \+ { return (PLUS); }
@@ -53,10 +104,29 @@ identifier {letter}({letdig})*
 , { return (COMMA); }
 -\> { return (ARROW); }
 
-\"[^\"\n]*\" {
-    yylval.sval = strndup(yytext + 1, yyleng - 2);
+  /* \"[^\"\n]*\" { */
+  /*     yylval.sval = strndup(yytext + 1, yyleng - 2); */
+  /*     return (STRLIT); */
+  /* } */
+
+\"  {
+    sreset();
+    BEGIN(SSTR);
+  }
+<SSTR>\"  {
+    BEGIN(INITIAL);
+    yylval.sval = strndup(sbuf, slen);
     return (STRLIT);
-}
+  }
+<SSTR>[^"\\\r\n]+ { sappend(yytext, yyleng); }
+<SSTR><<EOF>>  { 
+    BEGIN(INITIAL);
+    return fprintf(stderr, "EOF reached in unterminated string");
+    lexerror();
+  }
+
+
+
 
 _ { return (ULABEL); }
 
@@ -78,7 +148,7 @@ return { return (RETURN); }
 break { return (BREAK); }
 do { return (DO); }
 
-(\r\n|\r|\n) { line_nr++; col_nr = 1; return (NEWLINE); }
+{NL} { line_nr++; col_nr = 1; return (NEWLINE); }
 [ \t\v]+ {}
 
 {digit}+ { yylval.ival = atoi(yytext); return (INTEGER); }
@@ -101,7 +171,7 @@ do { return (DO); }
       }
     }
     /* lex read exactly one char; the illegal one */
-    fprintf(stderr," at line %d column %d\n", line_nr, (col_nr-1));
+    lexerror();
 }
 
   /* --- */
