@@ -1,0 +1,6 @@
+print(14 == 14)
+print(14 == 15)
+print(14 != 15)
+print(true == false)
+print(true != false)
+print(true == true)

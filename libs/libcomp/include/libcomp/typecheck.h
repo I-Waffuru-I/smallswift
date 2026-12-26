@@ -25,8 +25,8 @@ struct ReturnInfo {
 };
 
 struct DebugInfo {
-  size_t scopedepth;
-  size_t linenr;
+  size_t scopedepth = 0;
+  size_t linenr = 0;
 };
 
 struct Scope {
@@ -41,7 +41,7 @@ struct Scope {
       : parent_(parent), si(sc), ret(r) {
     if (parent) {
       dbg = parent->dbg;
-      if (parent->ret)
+      if (!r)
         ret = parent->ret;
     }
   }

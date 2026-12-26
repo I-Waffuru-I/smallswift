@@ -1,0 +1,5 @@
+func f(a: Bool) -> Int {
+  if a {
+    return 1
+  }
+}

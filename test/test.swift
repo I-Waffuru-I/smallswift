@@ -1,16 +1,27 @@
 
-var counter = 0;
+let x = "input string here"
 
-counter = 1
-repeat {
-    counter = counter * 2;
-    print(counter)
+func count(pr:String) {
+    print(pr)
+    var counter = 1;
+    repeat {
+        counter = counter * 2;
+        print(counter)
 
-    if (counter == 16) {
-        break
-    }
+        if (counter == 16) {
+            print("got 16")
+        } else if(counter == 32) {
+            break
+        }
+    } while (counter < 128)
+}
 
-} while (counter < 64)
 
+count(pr:x)
+
+
+let y = "hey "
+
+count(pr:y)
 
 

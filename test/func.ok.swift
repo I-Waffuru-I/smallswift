@@ -1,10 +1,3 @@
-
-// var blc = 5
-// do {
-//     blc = blc * 10
-// }
-//print(blc)
-
 var b = 10
 var c = 20
 
@@ -20,7 +13,6 @@ func foo(bar: Int)-> Int{
 func foo2(bar: Int) {
     foo(bar:bar);
     foo(bar:bar*10);
-
     func foo3() {
         print(9999);
     }
